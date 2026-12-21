@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BMI Calculator</title>
+    <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+<main class="card">
+    <h1>BMI Calculator</h1>
+    <p class="subtitle">Enter your weight in kilograms and height in meters.</p>
+
+    <form id="bmi-form" novalidate>
+        <label for="weight">Weight (kg)</label>
+        <input id="weight" name="weight" type="number" step="any" min="0.1" placeholder="e.g. 70" required />
+
+        <label for="height">Height (m)</label>
+        <input id="height" name="height" type="number" step="any" min="0.1" placeholder="e.g. 1.75" required />
+
+        <button type="submit">Calculate BMI</button>
+    </form>
+
+    <div id="result" class="result hidden" aria-live="polite"></div>
+</main>
+
+<script>
+    const form = document.getElementById('bmi-form');
+    const resultEl = document.getElementById('result');
+
+    function getCategoryClass(category) {
+      if (category === 'Normal weight') return 'category-normal';
+      if (category === 'Overweight') return 'category-overweight';
+      if (category === 'Obese') return 'category-obese';
+      return 'category-underweight';
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+
+      const weight = document.getElementById('weight').value;
+      const height = document.getElementById('height').value;
+
+      try {
+        const response = await fetch('/calculate-bmi', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ weight, height })
+        });
+
+        const data = await response.json();
+
+        resultEl.classList.remove(
+          'hidden',
+          'error',
+          'category-underweight',
+          'category-normal',
+          'category-overweight',
+          'category-obese'
+        );
+
+        if (!response.ok) {
+          resultEl.classList.add('error');
+          resultEl.textContent = data.error || 'Invalid input.';
+          return;
+        }
+
+        resultEl.classList.add(getCategoryClass(data.category));
+        resultEl.textContent = `BMI: ${data.bmi.toFixed(2)} (${data.category})`;
+      } catch (err) {
+        resultEl.classList.remove('hidden');
+        resultEl.classList.add('error');
+        resultEl.textContent = 'Failed to connect to the server.';
+      }
+    });
+</script>
+</body>
+</html>
